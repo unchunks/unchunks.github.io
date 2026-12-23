@@ -31,7 +31,8 @@ jobs:
         run: npm ci
 
       - name: Build
-        run: npm run build
+        # GitHub Pages は存在しないパスに 404.html を返すので、作品ページなどを直接開いてもサイトが表示される
+        run: npm run build && cp dist/index.html dist/404.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
