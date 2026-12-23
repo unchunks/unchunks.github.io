@@ -1,52 +1,40 @@
 /**
- * App.jsx — Page Registry
+ * App.jsx — ページの登録
  *
  * ページを追加するには：
  *   1. src/pages/ に新しいファイルを作成（例: About.jsx）
- *   2. 下の NAV_PAGES または HIDDEN_PAGES にエントリを追加するだけ
- *      inNav: true  → ナビゲーションバーに表示される
- *      inNav: false → ルートは存在するがナビには表示しない
+ *   2. 下の NAV_PAGES に1行追加（ヘッダーにも自動で表示される）
+ *      ヘッダーに出したくないページは router の children に直接書く
  */
-
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import './index.css';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
-// --- Pages ---
+import { PageLayout } from './components/common/PageLayout';
 import Home from './pages/Home';
 import Projects from './pages/Projects';
 import ProjectDetail from './pages/ProjectDetail';
 import Blog from './pages/Blog';
 import Contact from './pages/Contact';
-// import About from './pages/About';   ← 新しいページはここでインポート
+import NotFound from './pages/NotFound';
 
-/**
- * ナビゲーションバーに表示されるページ
- * label: ナビのリンクテキスト
- */
-export const NAV_PAGES = [
-    { path: '/projects', label: 'Projects', element: <Projects /> },
-    { path: '/blog',     label: 'DevLog',   element: <Blog />     },
-    { path: '/contact',  label: 'Contact',  element: <Contact />  },
-    // { path: '/about', label: 'About', element: <About /> },  ← ここに追加
+const NAV_PAGES = [
+    { path: '/projects', label: '作品',   element: <Projects /> },
+    { path: '/blog',     label: '開発記', element: <Blog />     },
+    { path: '/contact',  label: '連絡先', element: <Contact />  },
 ];
 
-/**
- * ルートは存在するがナビに表示しないページ
- */
-const HIDDEN_PAGES = [
-    { path: '/',              element: <Home />          },
-    { path: '/projects/:id',  element: <ProjectDetail /> },
-];
+const router = createBrowserRouter([
+    {
+        element: <PageLayout navPages={NAV_PAGES} />,
+        children: [
+            { path: '/', element: <Home /> },
+            { path: '/projects/:id', element: <ProjectDetail /> },
+            ...NAV_PAGES.map(({ path, element }) => ({ path, element })),
+            { path: '*', element: <NotFound /> },
+        ],
+    },
+]);
 
-const App = () => (
-    <Router>
-        <Routes>
-            {[...HIDDEN_PAGES, ...NAV_PAGES].map(({ path, element }) => (
-                <Route key={path} path={path} element={element} />
-            ))}
-        </Routes>
-    </Router>
-);
-
-export default App;
+export default function App() {
+    return <RouterProvider router={router} />;
+}

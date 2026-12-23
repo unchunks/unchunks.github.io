@@ -21,48 +21,40 @@ npm run preview  # ビルド結果をローカルで確認
 
 ```
 src/
-├── App.jsx                          ★ページレジストリ（ページ追加の起点）
-├── data.jsx                         ★サイト設定の一元管理
-├── index.css                         デザインシステム CSS 変数
+├── App.jsx                          ★ページの登録（ページ追加の起点）
+├── data.jsx                         ★プロフィールと外部リンク
+├── index.css                         デザインのルールと全スタイル
 ├── main.jsx                          エントリポイント
 │
-├── hooks/                            カスタムフック
-│   ├── useReveal.js                  スクロール出現アニメーション
-│   ├── useCountUp.js                 カウントアップ数値
-│   └── useScrollProgress.js         スクロール進行率
+├── hooks/
+│   └── usePageTitle.js               ブラウザのタブに出るページ名
 │
 ├── components/
-│   ├── common/                       全ページ共通コンポーネント
-│   │   ├── PageLayout.jsx            ページラッパー（Nav+Footer+背景）
-│   │   ├── Navigation.jsx            自動生成ナビゲーションバー
-│   │   ├── Footer.jsx
-│   │   ├── ParticleCanvas.jsx        パーティクル背景
-│   │   └── ScrollProgress.jsx       ページ上部の進行バー
+│   ├── common/                       全ページ共通（App.jsx から自動で適用）
+│   │   ├── PageLayout.jsx            ヘッダー + 本文 + フッター
+│   │   ├── Navigation.jsx
+│   │   └── Footer.jsx
+│   ├── logo/                         撃って崩せるロゴ
+│   │   ├── LogoStage.jsx             トップページに置く React コンポーネント
+│   │   ├── logoGame.js               ミニゲーム本体
+│   │   ├── logoData.js               ロゴと自機のドットデータ
+│   │   └── FallenLogo.jsx            フッターの崩れたロゴ
+│   ├── scenes/                       作品ごとの絵
+│   │   ├── ViaLacteaScene.jsx
+│   │   ├── RogueScene.jsx
+│   │   └── dungeon.js                Rogue の区域分割法を移植したダンジョン生成
 │   └── ui/                           汎用 UI コンポーネント
-│       ├── Button.jsx
-│       ├── SectionHeader.jsx
-│       ├── Tag.jsx
-│       ├── ProjectCard.jsx
-│       ├── SkillBar.jsx
-│       ├── StatBox.jsx
-│       └── TerminalCard.jsx
 │
 ├── pages/                            各ページ
-│   ├── Home.jsx
-│   ├── Projects.jsx
-│   ├── ProjectDetail.jsx
-│   ├── Blog.jsx
-│   └── Contact.jsx
 │
 └── content/                          ★編集頻度が高いコンテンツ
     ├── projects/
-    │   ├── index.js                  プロジェクト一覧（ここに追加）
-    │   ├── vialactea.jsx
-    │   ├── rogue.jsx
+    │   ├── index.js                  作品一覧（ここに追加・この順に表示）
+    │   ├── _template.jsx             作品テンプレート
     │   └── eneme.jsx                 （現在非公開）
     └── posts/
         ├── index.js                  記事一覧（ここに追加）
-        └── _template.js              記事テンプレート
+        └── _template.jsx             記事テンプレート
 ```
 
 ---
@@ -74,17 +66,16 @@ src/
 ```jsx
 // src/pages/About.jsx
 import React from 'react';
-import { PageLayout }    from '../components/common/PageLayout';
-import { SectionHeader } from '../components/ui/SectionHeader';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function About() {
+    usePageTitle('自己紹介');
+
     return (
-        <PageLayout>
-            <main className="pt-32 pb-16 px-4 sm:px-8 max-w-4xl mx-auto">
-                <SectionHeader tag="About" title="About Me" />
-                <p>ここにコンテンツを書く。</p>
-            </main>
-        </PageLayout>
+        <main className="page">
+            <h1 className="title-l page-title">自己紹介</h1>
+            <p>ここにコンテンツを書く。</p>
+        </main>
     );
 }
 ```
@@ -95,11 +86,11 @@ export default function About() {
 // src/App.jsx
 import About from './pages/About';  // ← インポート追加
 
-export const NAV_PAGES = [
-    { path: '/projects', label: 'Projects', element: <Projects /> },
-    { path: '/blog',     label: 'DevLog',   element: <Blog />     },
-    { path: '/contact',  label: 'Contact',  element: <Contact />  },
-    { path: '/about',    label: 'About',    element: <About />    }, // ← 追加
+const NAV_PAGES = [
+    { path: '/projects', label: '作品',     element: <Projects /> },
+    { path: '/blog',     label: '開発記',   element: <Blog />     },
+    { path: '/contact',  label: '連絡先',   element: <Contact />  },
+    { path: '/about',    label: '自己紹介', element: <About />    }, // ← 追加
 ];
 ```
 
@@ -111,6 +102,8 @@ export const NAV_PAGES = [
 
 ### Step 1 — プロジェクトファイルを作成
 
+`_template.jsx` をコピーして編集します。
+
 ```jsx
 // src/content/projects/mynewgame.jsx
 import React from 'react';
@@ -118,16 +111,21 @@ import React from 'react';
 export const mynewgame = {
     id: 'mynewgame',                   // URLに使われる (/projects/mynewgame)
     title: 'My New Game',
-    description: '短い説明文（カード表示用）',
+    description: '短い説明文（一覧に表示）',
     tags: ['Action', '2D'],
-    icon: '🎯',                        // カードに表示する絵文字
-    thumbBg:   'linear-gradient(135deg, #0a2030, #1a4060)',
-    thumbGlow: 'radial-gradient(circle, rgba(0,200,255,.4), transparent 70%)',
-    githubUrl: 'https://github.com/unchunks/mynewgame',  // 任意
-    details: (
-        <div className="space-y-8">
-            <p style={{ color: 'var(--text-dim)', lineHeight: 1.8 }}>詳細ページのコンテンツ。</p>
-        </div>
+    visual: <img src="/images/projects/mynewgame/screenshot.png" alt="画面の説明" />,  // 省略可
+    links: [
+        { label: 'unityroom でプレイ', url: 'https://unityroom.com/games/mynewgame', type: 'play' },
+        { label: 'ソースコードを見る', url: 'https://github.com/unchunks/mynewgame' },
+    ],
+    details: (                         // HTML タグをそのまま書けばデザインが当たる
+        <>
+            <p className="lead">ゲームの概要。</p>
+            <section>
+                <h2>特徴</h2>
+                <ul><li>ここに特徴を書く</li></ul>
+            </section>
+        </>
     ),
 };
 ```
@@ -139,8 +137,9 @@ export const mynewgame = {
 import { mynewgame } from './mynewgame';  // ← インポート追加
 
 export const allProjects = [
-    rogue,
+    reversist,
     vialactea,
+    rogue,
     mynewgame,  // ← 追加
 ];
 ```
@@ -149,10 +148,10 @@ export const allProjects = [
 
 ## ✅ 新しい記事（DevLog）を追加する（2ステップ）
 
-### Step 1 — `_template.js` をコピーして編集
+### Step 1 — `_template.jsx` をコピーして編集
 
 ```bash
-cp src/content/posts/_template.js src/content/posts/2025_10_24_physics.js
+cp src/content/posts/_template.jsx src/content/posts/2025_10_24_physics.jsx
 ```
 
 ### Step 2 — index.js に登録
@@ -168,17 +167,18 @@ export const allPosts = [
 
 ---
 
-## デザインシステム
+## デザインのルール
 
-CSS 変数は `src/index.css` の `:root` で一元管理されています。  
-カラーやフォントを変更する場合はここだけ編集すれば全ページに反映されます。
+`src/index.css` の先頭にまとまっています。
 
-| 変数               | 用途                  |
-|--------------------|-----------------------|
-| `--green`          | メインアクセント       |
-| `--blue`           | サブアクセント         |
-| `--bg`             | ページ背景             |
-| `--surface`        | カード背景             |
-| `--font-display`   | 見出しフォント         |
-| `--font-mono`      | コード・UI フォント    |
-| `--font-body`      | 本文フォント           |
+1. **単位はロゴの1ドット。** ページ幅の 1/55 を `--u` とし、列幅や余白をその倍数で決める
+2. **色は横位置で決まる。** 使うのは白・黒と、ロゴの虹色（`--spectrum`）だけ
+3. **見出しはドット文字。** にじまないよう、文字サイズは必ず 16px の倍数にする
+
+| 変数           | 用途                               |
+|----------------|------------------------------------|
+| `--u`          | ロゴの1ドットの大きさ              |
+| `--spectrum`   | ホバー時の下線などに使う虹色       |
+| `--text-sub`   | タグなど補足の文字色               |
+| `--font-dot`   | 見出しフォント（DotGothic16）      |
+| `--font-body`  | 本文フォント（LINE Seed JP）       |
