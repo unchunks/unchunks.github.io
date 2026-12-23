@@ -1,65 +1,31 @@
 /**
  * PageLayout.jsx
- * 全ページ共通のラッパーコンポーネント。
- * Navigation・Footer・背景エフェクトを提供します。
- *
- * Usage:
- *   <PageLayout>
- *     <main>...ページコンテンツ...</main>
- *   </PageLayout>
+ * 全ページ共通の枠（ヘッダー・フッター・なめらかスクロール）。
+ * App.jsx の router が全ページをこの中に表示するので、各ページで呼び出す必要はありません。
  */
 import React, { useEffect } from 'react';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import Lenis from 'lenis';
 
-import { Navigation }     from './Navigation';
-import { Footer }         from './Footer';
-import { ParticleCanvas } from './ParticleCanvas';
-import { ScrollProgress } from './ScrollProgress';
+import { Navigation } from './Navigation';
+import { Footer }     from './Footer';
 
-export function PageLayout({ children }) {
+export function PageLayout({ navPages }) {
+    const { pathname } = useLocation();
+
+    // ページごとに作り直し、前のページのスクロールの勢いを持ち越さない
     useEffect(() => {
-        const prefersReducedMotion = window.matchMedia(
-            "(prefers-reduced-motion: reduce)"
-        ).matches;
-
-        if (prefersReducedMotion) return;
-
-        const lenis = new Lenis({
-            duration: 1.2,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // easeOutExpo
-            direction: 'vertical',
-            gestureDirection: 'vertical',
-            smooth: true,
-            mouseMultiplier: 1,
-            smoothTouch: false,
-            touchMultiplier: 2,
-            infinite: false,
-        });
-
-        let rafId;
-
-        function raf(time) {
-            lenis.raf(time);
-            rafId = requestAnimationFrame(raf);
-        }
-
-        rafId = requestAnimationFrame(raf);
-
-        return () => {
-            cancelAnimationFrame(rafId);
-            lenis.destroy();
-        };
-    }, []);
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const lenis = new Lenis({ autoRaf: true });
+        return () => lenis.destroy();
+    }, [pathname]);
 
     return (
-        <div className="min-h-screen" style={{ background: 'var(--bg)', color: 'var(--text)' }}>
-            <ScrollProgress />
-            <ParticleCanvas />
-            <Navigation />
-            <div style={{ position: 'relative', zIndex: 10 }}>
-                {children}
-            </div>
+        <>
+            <Navigation pages={navPages} />
+            <Outlet />
             <Footer />
-        </div>
+            <ScrollRestoration />
+        </>
     );
 }
